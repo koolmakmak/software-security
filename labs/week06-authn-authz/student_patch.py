@@ -1,4 +1,5 @@
 """Student task: authenticate tokens and authorize each object. Sandbox only."""
+import jwt
 
 
 def decode_identity(token: str, secret: str, audience: str) -> str:
@@ -8,9 +9,20 @@ def decode_identity(token: str, secret: str, audience: str) -> str:
     secret/audience, and required sub, exp and aud claims. Do not read claims with
     signature verification disabled. Never accept an unsigned token.
     """
-    raise NotImplementedError("TODO: verify JWT and return authenticated sub")
+    claims = jwt.decode(
+        token,
+        secret,
+        algorithms=["HS256"],
+        audience=audience,
+        options={"require": ["sub", "exp", "aud"]},
+    )
+    subject = claims.get("sub")
+    if not isinstance(subject, str) or not subject.strip():
+        raise jwt.InvalidTokenError("subject is required")
+    return subject
 
 
 def owns_order(user: str, order: dict) -> bool:
     """Return True only when the authenticated user owns this order."""
-    raise NotImplementedError("TODO: enforce ownership for the requested object")
+    owner = order.get("owner") if isinstance(order, dict) else None
+    return isinstance(owner, str) and bool(user) and owner == user
